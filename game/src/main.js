@@ -56,6 +56,9 @@ const game = {
   hazards: [],
   recorder: createRecorder(),
   messages: [],
+  combo: 0,
+  bestCombo: 0,
+  comboBonus: 0,
   result: null,
   gradeResult: null,
   newFeats: [],
@@ -92,6 +95,23 @@ function toast(text, tone = 'info') {
   if (game.messages.length > 3) game.messages.shift();
 }
 
+// Lantern chain: consecutive objectives without a miss build a combo
+// multiplier; each chained success banks bonus coins for the pay slip.
+function bumpCombo() {
+  game.combo += 1;
+  game.bestCombo = Math.max(game.bestCombo, game.combo);
+  if (game.combo >= 2) {
+    const bonus = game.combo * 10;
+    game.comboBonus += bonus;
+    toast(`✦ Lantern chain ×${game.combo} — combo bonus +${bonus}`, 'good');
+  }
+}
+
+function breakCombo() {
+  if (game.combo >= 3) toast(`Lantern chain broken at ×${game.combo}`, 'bad');
+  game.combo = 0;
+}
+
 function startSortie(sortieNumber) {
   const sortie = sortieByNumber(sortieNumber);
   const load = FUEL_LOADS[game.fuelChoice];
@@ -107,6 +127,9 @@ function startSortie(sortieNumber) {
   game.hazards = buildHazards(sortie, game.route.routeLength);
   game.dropsRemaining = sortie.drops;
   game.messages = [];
+  game.combo = 0;
+  game.bestCombo = 0;
+  game.comboBonus = 0;
   game.result = null;
   game.gradeResult = null;
   game.newFeats = [];
@@ -130,6 +153,8 @@ function finishSortie(gradeResult) {
     damage: game.damage,
     recorder: game.recorder,
     plane: game.plane,
+    comboBonus: game.comboBonus,
+    bestCombo: game.bestCombo,
   });
   game.newFeats = game.shotMode ? [] : settleSortie(game.career, game.result);
   // Park her on the water for the debrief backdrop.
@@ -150,31 +175,38 @@ function handleFlightEvents(events) {
       case 'ring-hit':
         toast(event.objective.quality === 'centre'
           ? '◉ Ring — dead centre! +40' : '◉ Ring threaded +25', 'good');
+        bumpCombo();
         audio.ringChime();
         recorderEvent(game.recorder, game.plane, 'ring', 'Ring');
         break;
       case 'ring-miss':
         toast('Ring missed — the lanterns dim behind you', 'bad');
+        breakCombo();
         audio.ringMiss();
         break;
       case 'rescue-done':
         toast('✚ Keeper aboard! She waves at the storm.', 'good');
+        bumpCombo();
         audio.rescueCheer();
         recorderEvent(game.recorder, game.plane, 'rescue', 'Rescue');
         break;
       case 'rescue-miss':
         toast('The raft flare fades astern…', 'bad');
+        breakCombo();
         break;
       case 'escape-done':
         toast('⛈ Through the cell! +90', 'good');
+        bumpCombo();
         audio.thunder();
         recorderEvent(game.recorder, game.plane, 'escape', 'Storm escape');
         break;
       case 'drop-miss':
         toast('Barge astern — that crate stays aboard', 'bad');
+        breakCombo();
         break;
       case 'scrape':
         toast('Rock scrape! Hull and wing torn', 'bad');
+        breakCombo();
         audio.scrape();
         break;
       case 'bird-strike':
@@ -248,9 +280,11 @@ function updateFlight(dt) {
           if (crate.score >= 25) {
             target.done = true;
             toast(`▣ Splash! Drop scored ${crate.score}/100`, crate.score >= 70 ? 'good' : 'info');
+            if (crate.score >= 50) bumpCombo();
           } else {
             target.missed = true;
             toast(`▣ Wide of the barge — ${crate.score}/100`, 'bad');
+            breakCombo();
           }
           recorderEvent(game.recorder, plane, 'splash', `Drop ${crate.score}`);
         }
@@ -464,7 +498,7 @@ function render(dt) {
       width: WIDTH, height: HEIGHT, plane: game.plane, route: game.route,
       damage: game.damage, stats: game.stats, camera,
       nextObjective: view.nextObjective, time: game.time,
-      messages: game.messages, approach: game.approach,
+      messages: game.messages, approach: game.approach, combo: game.combo,
     });
     if (game.paused) drawPause(ctx, { width: WIDTH, height: HEIGHT });
   } else if (game.screen === 'title') {
@@ -569,7 +603,10 @@ function stageShotScene(scene) {
       x: plane.x + 30, y: plane.y - 26, z: plane.z + 130,
       vx: 2, vy: -9, vz: 40, target: null, landed: false, score: 0, splashAge: 0,
     }];
-    game.messages = [{ text: '◉ Ring threaded — next gate ahead', tone: 'good', age: 0.5 }];
+    game.combo = 4;
+    game.bestCombo = 4;
+    game.comboBonus = 90;
+    game.messages = [{ text: '✦ Lantern chain ×4 — combo bonus +40', tone: 'good', age: 0.4 }, { text: '◉ Ring — dead centre! +40', tone: 'good', age: 0.9 }];
     syntheticRecorder(plane, [70, 104]);
     primePlaneParticles();
     game.screen = 'flight';
@@ -613,6 +650,7 @@ function stageShotScene(scene) {
     game.result = computeResult({
       sortie: game.route.sortie, route: game.route, gradeResult,
       damage: game.damage, recorder: game.recorder, plane,
+      comboBonus: game.comboBonus, bestCombo: game.bestCombo,
     });
     game.newFeats = [{ id: 'storm-runner', name: 'Storm Runner', bonus: 200 }];
     primePlaneParticles();

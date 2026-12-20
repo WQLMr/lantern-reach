@@ -1,6 +1,6 @@
 # LANTERN REACH
 
-**12 sorties · 3 storm fronts · 18 refits · graded water landings · flight-recorder debriefs · per-system damage · fuel planner · crosswind · cargo drops**
+**Thread the rings. Chain the lanterns. Land on water. — 12 sorties · 3 storm fronts · 18 refits · combo chains · graded water landings**
 
 [![make.fun bounty](https://make.fun/badge/best-flight-game-20261219-1200.svg)](https://make.fun/bounty/best-flight-game-20261219-1200)
 [![rank](https://make.fun/badge/best-flight-game-20261219-1200/WQLMr/lantern-reach/rank.svg)](https://make.fun/bounty/best-flight-game-20261219-1200)
@@ -58,6 +58,7 @@ splashes), muted until your first key or click.
   Run dry and you glide — there is a feat for landing dead-stick.
 - **Flight-recorder debriefs**: altitude/speed/hull traces with storm
   shading and event ticks, an itemised pay slip, repair bill, grade stamp.
+- **Lantern-chain combos** — consecutive rings, drops, rescues and storm escapes without a miss build a ×N chain that banks bonus coins on the pay slip; one miss breaks the chain.
 - **12 feats** (Silk on Glass, Storm Runner, Dead Drop, The Whole Coast…)
   paying one-time bonuses. Career persists in `localStorage`.
 

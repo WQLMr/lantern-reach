@@ -244,8 +244,25 @@ function drawBuoys(ctx, view, camera) {
     const z = i * 170;
     if (z < plane.z - 40) continue;
     const side = i % 2 === 0 ? -1 : 1;
-    const x = riverCenterX(z) + side * (riverHalfWidth(z) - 16);
     const bob = Math.sin(time * 1.6 + i * 2.1) * 0.7;
+    const x = riverCenterX(z) + side * (riverHalfWidth(z) - 16);
+    // Twin lantern lane: a mirrored buoy on the far bank, so the safe
+    // channel reads as a glowing corridor all the way to the horizon.
+    const mx = riverCenterX(z) - side * (riverHalfWidth(z) - 16);
+    const mp = camera.project(mx, 1.6 - bob, z);
+    const msize = clamp(3.4 * mp.scale, 1.5, 15);
+    const mglow = ctx.createRadialGradient(mp.x, mp.y - msize * 0.9, 0, mp.x, mp.y - msize * 0.9, msize * 3.1);
+    mglow.addColorStop(0, 'rgba(255, 214, 140, 0.9)');
+    mglow.addColorStop(0.4, 'rgba(255, 176, 92, 0.4)');
+    mglow.addColorStop(1, 'rgba(255, 176, 92, 0)');
+    ctx.fillStyle = mglow;
+    ctx.beginPath();
+    ctx.arc(mp.x, mp.y - msize * 0.9, msize * 3.1, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#ffe9b8';
+    ctx.beginPath();
+    ctx.arc(mp.x, mp.y - msize * 0.9, Math.max(1.2, msize * 0.34), 0, Math.PI * 2);
+    ctx.fill();
     const p = camera.project(x, 1.6 + bob, z);
     const size = clamp(3.4 * p.scale, 1.5, 15);
     // Reflection streak.
@@ -256,13 +273,13 @@ function drawBuoys(ctx, view, camera) {
     ctx.beginPath();
     ctx.ellipse(p.x, p.y, size * 0.85, size * 0.34, 0, 0, Math.PI * 2);
     ctx.fill();
-    const glow = ctx.createRadialGradient(p.x, p.y - size * 0.9, 0, p.x, p.y - size * 0.9, size * 2.6);
+    const glow = ctx.createRadialGradient(p.x, p.y - size * 0.9, 0, p.x, p.y - size * 0.9, size * 3.1);
     glow.addColorStop(0, 'rgba(255, 214, 140, 0.95)');
     glow.addColorStop(0.35, 'rgba(255, 176, 92, 0.45)');
     glow.addColorStop(1, 'rgba(255, 176, 92, 0)');
     ctx.fillStyle = glow;
     ctx.beginPath();
-    ctx.arc(p.x, p.y - size * 0.9, size * 2.6, 0, Math.PI * 2);
+    ctx.arc(p.x, p.y - size * 0.9, size * 3.1, 0, Math.PI * 2);
     ctx.fill();
     ctx.fillStyle = '#ffe9b8';
     ctx.beginPath();

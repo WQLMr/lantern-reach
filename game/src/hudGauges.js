@@ -404,6 +404,26 @@ function drawToasts(ctx, view) {
   });
 }
 
+// Lantern-chain combo badge: gold, pulsing, impossible to miss.
+function drawComboBadge(ctx, view) {
+  const combo = view.combo ?? 0;
+  if (combo < 2) return;
+  const { width } = view;
+  const pulse = 1 + Math.sin(view.time * 6) * 0.04;
+  const text = `✦ LANTERN CHAIN ×${combo}`;
+  ctx.save();
+  ctx.translate(width / 2, 168);
+  ctx.scale(pulse, pulse);
+  ctx.font = '800 22px "Avenir Next", system-ui, sans-serif';
+  const w = ctx.measureText(text).width + 52;
+  panel(ctx, -w / 2, -24, w, 44, 0.78);
+  ctx.strokeStyle = 'rgba(255,196,86,0.9)';
+  ctx.lineWidth = 2;
+  ctx.strokeRect(-w / 2, -24, w, 44);
+  label(ctx, text, 0, 8, 22, '#ffc456', 'center');
+  ctx.restore();
+}
+
 function drawApproachAdvice(ctx, view) {
   if (!view.approach) return;
   const { width, approach } = view;
@@ -447,5 +467,6 @@ export function drawHud(ctx, view) {
   drawObjectiveArrow(ctx, view);
   drawApproachAdvice(ctx, view);
   drawWarnings(ctx, view);
+  drawComboBadge(ctx, view);
   drawToasts(ctx, view);
 }

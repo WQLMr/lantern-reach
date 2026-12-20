@@ -10,7 +10,7 @@ import { repairBill, damageSummaryWord, overallHull } from './damageModel.js';
 import { drawRecorderChart, recorderStats } from './flightRecorder.js';
 import { objectiveProgress } from './missions.js';
 
-export function computeResult({ sortie, route, gradeResult, damage, recorder, plane }) {
+export function computeResult({ sortie, route, gradeResult, damage, recorder, plane, comboBonus = 0, bestCombo = 0 }) {
   const progress = objectiveProgress(route.objectives);
   const rings = route.objectives.filter((o) => o.kind === 'ring');
   const ringsHit = rings.filter((o) => o.done).length;
@@ -32,6 +32,7 @@ export function computeResult({ sortie, route, gradeResult, damage, recorder, pl
   if (rescueDone) lines.push({ label: 'Rescue pickup — keeper brought home', amount: 180 });
   if (escapes) lines.push({ label: `Storm cells punched through ×${escapes}`, amount: escapes * 90 });
   if (stats.stormSeconds >= 8) lines.push({ label: `Storm time ${stats.stormSeconds}s`, amount: Math.round(stats.stormSeconds * 2.2) });
+  if (comboBonus) lines.push({ label: `Lantern chain combo (best ×${bestCombo})`, amount: comboBonus });
   if (!crashed && gradeResult.bonus) lines.push({ label: `Landing grade ${gradeResult.grade}`, amount: gradeResult.bonus });
 
   const gross = lines.reduce((sum, l) => sum + l.amount, 0);
@@ -58,6 +59,8 @@ export function computeResult({ sortie, route, gradeResult, damage, recorder, pl
     duration: stats.duration,
     recorderStats: stats,
     progress,
+    bestCombo,
+    comboBonus,
   };
 }
 
